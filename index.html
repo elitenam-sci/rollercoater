@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>은평 롤러코스터 — 에너지 탐구실</title>
+<style>
+  :root{
+    --blueprint:#0E1A33;
+    --blueprint-2:#152647;
+    --panel:#1B2E52;
+    --panel-2:#22396200;
+    --line:#33507F;
+    --ink:#E9F0FB;
+    --ink-dim:#9DB2D4;
+    --pe:#3DDC97;      /* 위치에너지 */
+    --ke:#FF7A45;      /* 운동에너지 */
+    --ticket:#FFD166;  /* 강조 */
+    --bad:#FF5C7A;
+    --r:14px;
+    --mono:"Consolas","D2Coding","SF Mono",Menlo,monospace;
+    --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","맑은 고딕","Malgun Gothic",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      linear-gradient(rgba(51,80,127,.16) 1px,transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg,rgba(51,80,127,.16) 1px,transparent 1px) 0 0/28px 28px,
+      radial-gradient(120% 90% at 50% 0%,#193059 0%,var(--blueprint) 62%);
+    color:var(--ink); font-family:var(--sans);
+    -webkit-text-size-adjust:100%;
+    padding:0 0 60px;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+
+  /* ── 머리말 ── */
+  header{padding:26px 0 14px}
+  .eyebrow{
+    font-size:12px;letter-spacing:.22em;color:var(--ticket);
+    font-weight:700;margin:0 0 8px;
+  }
+  h1{
+    font-size:clamp(24px,5.4vw,38px);line-height:1.15;margin:0 0 6px;
+    letter-spacing:-.02em;font-weight:800;
+  }
+  h1 span{color:var(--ticket)}
+  .sub{margin:0;color:var(--ink-dim);font-size:14px;line-height:1.6}
+
+  /* ── 공통 카드 ── */
+  .card{
+    background:linear-gradient(180deg,rgba(27,46,82,.95),rgba(21,38,71,.95));
+    border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;margin:14px 0;
+  }
+  .card h2{
+    font-size:13px;letter-spacing:.14em;margin:0 0 12px;color:var(--ink-dim);
+    font-weight:700;text-transform:uppercase;
+  }
+
+  /* ── 조건 설정 ── */
+  .setup{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .field{flex:1 1 260px;min-width:220px}
+  .field label{display:block;font-size:13px;color:var(--ink-dim);margin-bottom:6px}
+  .h0row{display:flex;align-items:center;gap:10px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2A4370}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+    background:var(--ticket);border:3px solid #0E1A33;margin-top:-9px;cursor:pointer;
+    box-shadow:0 0 0 1px var(--ticket);
+  }
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2A4370}
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;background:var(--ticket);
+    border:3px solid #0E1A33;cursor:pointer;
+  }
+  input[type=range]:focus-visible{outline:2px solid var(--ticket);outline-offset:4px}
+  .val{
+    font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ticket);
+    min-width:82px;text-align:right;white-space:nowrap;
+  }
+  .consts{
+    display:flex;flex-wrap:wrap;gap:8px;font-family:var(--mono);font-size:12.5px;
+    color:var(--ink-dim);
+  }
+  .chip{background:#12244480;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+  .chip b{color:var(--ink);font-weight:700}
+  button{font-family:inherit}
+  .btn{
+    background:#223A63;color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .btn:hover{border-color:var(--ticket)}
+  .btn:focus-visible{outline:2px solid var(--ticket);outline-offset:2px}
+  .btn.solid{background:var(--ticket);color:#10203C;border-color:var(--ticket)}
+  .btn.big{padding:12px 22px;font-size:15px}
+
+  /* ── 트랙 ── */
+  .trackwrap{position:relative}
+  svg.track{display:block;width:100%;height:auto;touch-action:manipulation}
+  .peak-hit{cursor:ns-resize;touch-action:none}
+  svg.track.dragging{cursor:ns-resize}
+  .legend{
+    display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-dim);
+    margin-top:10px;align-items:center;
+  }
+  .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .runbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .stall{
+    color:var(--bad);font-size:13px;font-weight:600;
+  }
+
+  /* ── 실시간 에너지 패널 ── */
+  .live{
+    margin-top:14px;padding:13px;border-radius:12px;
+    background:#0F1F3D;border:1px solid var(--line);
+  }
+  .live-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+  .live-title{font-size:12px;letter-spacing:.14em;color:var(--ink-dim);font-weight:700}
+  .live-nums{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--ticket);display:flex;gap:14px}
+  .livebar{
+    position:relative;display:flex;height:34px;border-radius:8px;overflow:hidden;
+    border:1px solid var(--line);background:#16294C;
+  }
+  .lseg{
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+    font-family:var(--mono);font-size:12.5px;font-weight:800;white-space:nowrap;
+    transition:width .06s linear;
+  }
+  .lseg.pe{background:var(--pe);color:#07301F}
+  .lseg.ke{background:var(--ke);color:#2A1408}
+  .lhalf{
+    position:absolute;left:50%;top:0;bottom:0;width:0;
+    border-left:2px dashed var(--ticket);pointer-events:none;
+  }
+  .live-foot{
+    display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;
+    font-size:12.5px;color:var(--ink-dim);font-family:var(--mono);
+  }
+  .live-foot b{color:var(--ink);font-weight:700}
+
+  /* ── 지점 카드 3개 ── */
+  .points{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:720px){.points{grid-template-columns:1fr}}
+  .pt{
+    background:#16294C;border:1px solid var(--line);border-radius:12px;padding:13px;
+    cursor:pointer;transition:border-color .15s,transform .15s;
+  }
+  .pt:hover{border-color:#4E77BE}
+  .pt.sel{border-color:var(--ticket);box-shadow:0 0 0 1px var(--ticket) inset}
+  .pt-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .pt-name{font-size:17px;font-weight:800;letter-spacing:.02em}
+  .status{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .status.ok{background:#12432F;color:var(--pe)}
+  .status.no{background:#4A1B2A;color:var(--bad)}
+  .segs{display:flex;gap:4px;margin-bottom:10px}
+  .seg{
+    flex:1;text-align:center;font-size:12px;padding:7px 2px;border-radius:8px;
+    background:#1E3560;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;
+    font-family:var(--mono);font-weight:700;
+  }
+  .seg[aria-pressed=true]{background:var(--ticket);color:#10203C;border-color:var(--ticket)}
+  .pt .hrow{display:flex;align-items:center;gap:8px}
+  .pt .val{font-size:16px;min-width:64px}
+  .mini{margin-top:9px;font-size:12px;color:var(--ink-dim);font-family:var(--mono);line-height:1.5}
+
+  /* ── 상세 ── */
+  .detail{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+  @media(max-width:720px){.detail{grid-template-columns:1fr}}
+  .calc{font-family:var(--mono);font-size:13.5px;line-height:1.95}
+  .calc .lbl{color:var(--ink-dim)}
+  .calc .pe{color:var(--pe);font-weight:700}
+  .calc .ke{color:var(--ke);font-weight:700}
+  .calc .me{color:var(--ticket);font-weight:700}
+  .calc hr{border:0;border-top:1px dashed var(--line);margin:10px 0}
+  .verdict{
+    margin-top:12px;padding:11px 13px;border-radius:10px;font-size:13.5px;line-height:1.6;
+    border:1px solid var(--line);background:#13254580;
+  }
+  .verdict.ok{border-color:var(--pe);color:#BDF5DC}
+  .verdict.no{border-color:var(--bad);color:#FFCBD6}
+
+  /* ── 점검 결과 ── */
+  .result{display:none;margin-top:12px}
+  .result.show{display:block}
+  .rline{
+    display:flex;gap:10px;align-items:flex-start;padding:9px 0;
+    border-bottom:1px dashed var(--line);font-size:14px;line-height:1.6;
+  }
+  .rline:last-child{border-bottom:0}
+  .rmark{font-weight:800;font-family:var(--mono);flex:0 0 auto}
+  .rmark.ok{color:var(--pe)}
+  .rmark.no{color:var(--bad)}
+  .summary{
+    font-family:var(--mono);font-size:13px;line-height:1.9;white-space:pre-wrap;
+    background:#0F1F3D;border:1px solid var(--line);border-radius:10px;padding:13px;
+    margin-top:12px;color:var(--ink);overflow-x:auto;
+  }
+  .hint{font-size:13px;color:var(--ink-dim);line-height:1.75}
+  .hint b{color:var(--ticket)}
+  footer{margin-top:26px;font-size:12px;color:#6E86AE;line-height:1.7;text-align:center}
+  .credit{display:inline-block;margin-top:6px;color:var(--ticket);opacity:.75;letter-spacing:.02em}
+
+  /* ── 학생 정보 ── */
+  .who{display:flex;flex-wrap:wrap;gap:10px}
+  .who label{
+    flex:0 1 110px;display:flex;flex-direction:column;gap:5px;
+    font-size:13px;color:var(--ink-dim);
+  }
+  .who label.wide{flex:1 1 180px}
+  .who input{
+    background:#0F1F3D;border:1px solid var(--line);border-radius:9px;
+    color:var(--ink);font-family:inherit;font-size:15px;padding:9px 11px;width:100%;
+  }
+  .who input:focus{outline:2px solid var(--ticket);outline-offset:1px;border-color:var(--ticket)}
+  .who input.miss{border-color:var(--bad)}
+
+  /* ── 탐구 체크리스트 ── */
+  .quest{list-style:none;margin:0;padding:0}
+  .quest li{
+    display:flex;gap:11px;align-items:flex-start;padding:11px 0;
+    border-bottom:1px dashed var(--line);font-size:14px;line-height:1.55;
+  }
+  .quest li:last-child{border-bottom:0}
+  .quest em{font-style:normal;color:var(--ink-dim);font-size:13px}
+  .qmark{
+    font-family:var(--mono);font-size:17px;font-weight:800;color:var(--ink-dim);
+    flex:0 0 auto;line-height:1.4;
+  }
+  .quest li.on .qmark{color:var(--pe)}
+  .quest li.on b{color:var(--pe)}
+
+  /* ── 계산 연습 ── */
+  .qz{
+    background:#16294C;border:1px solid var(--line);border-radius:12px;
+    padding:13px;margin-bottom:10px;
+  }
+  .qz.right{border-color:var(--pe)}
+  .qz.wrong{border-color:var(--bad)}
+  .qz-q{font-size:14.5px;line-height:1.65;margin-bottom:10px}
+  .qz-q b{color:var(--ticket)}
+  .qz-q .given{
+    display:block;margin-top:6px;font-family:var(--mono);font-size:12.5px;
+    color:var(--ink-dim);
+  }
+  .qz-a{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .qzin{
+    background:#0F1F3D;border:1px solid var(--line);border-radius:9px;color:var(--ink);
+    font-family:var(--mono);font-size:16px;font-weight:700;padding:9px 12px;width:150px;
+    text-align:right;
+  }
+  .qzin:focus{outline:2px solid var(--ticket);outline-offset:1px;border-color:var(--ticket)}
+  .qz-unit{font-family:var(--mono);font-size:15px;color:var(--ink-dim)}
+  .qz-mark{font-size:19px;font-weight:800;font-family:var(--mono)}
+  .qz-mark.o{color:var(--pe)}
+  .qz-mark.x{color:var(--bad)}
+  .qz-sol{
+    margin-top:10px;padding:10px 12px;border-radius:9px;background:#0F1F3D;
+    border:1px solid var(--line);font-family:var(--mono);font-size:13px;line-height:1.85;
+  }
+  .qz-sol .k{color:var(--ticket);font-weight:700}
+  .score{font-family:var(--mono);font-size:15px;font-weight:800;color:var(--ticket)}
+  .qa label{display:block;font-size:14px;line-height:1.6;margin:14px 0 7px}
+  .qa label:first-child{margin-top:0}
+  .qa label b{color:var(--ticket)}
+  .qa textarea{
+    width:100%;background:#0F1F3D;border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:inherit;font-size:14.5px;line-height:1.6;padding:11px;
+    resize:vertical;
+  }
+  .qa textarea:focus{outline:2px solid var(--ticket);outline-offset:1px;border-color:var(--ticket)}
+  .warn{color:var(--bad);font-size:13.5px;font-weight:600;margin:11px 0 0;line-height:1.6}
+  .warn:empty{margin:0}
+
+  /* ── 인쇄(PDF) 보고서 ── */
+  #report{display:none}
+  @media print{
+    @page{size:A4 portrait;margin:13mm}
+    html,body{background:#fff!important;color:#000!important;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{padding:0}
+    .wrap{display:none!important}
+    #report{display:block;font-family:var(--sans);color:#000;font-size:11pt;line-height:1.55}
+    #report h1{font-size:16pt;margin:0 0 3mm;letter-spacing:-.01em;color:#000}
+    #report .rhead{
+      display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;
+      border-bottom:2px solid #000;padding-bottom:2.5mm;margin-bottom:4mm;
+    }
+    #report .rwho{font-size:11pt;white-space:nowrap}
+    #report .rwho b{font-size:12.5pt}
+    #report h2{
+      font-size:11.5pt;margin:5mm 0 2mm;padding-bottom:1mm;
+      border-bottom:1px solid #999;color:#000;
+    }
+    #report table{width:100%;border-collapse:collapse;font-size:10pt}
+    #report th,#report td{border:1px solid #999;padding:1.8mm 2mm;text-align:left;vertical-align:top}
+    #report th{background:#EDEFF3;font-weight:700}
+    #report td.num{font-family:var(--mono);white-space:nowrap}
+    #report .ok{color:#137A52;font-weight:700}
+    #report .no{color:#B01F38;font-weight:700}
+    #report svg{width:100%;height:auto;display:block}
+    #report .charts{display:flex;gap:4mm;margin-top:2mm}
+    #report .charts>div{flex:1;text-align:center}
+    #report .ans{
+      border:1px solid #999;border-radius:2mm;padding:2.5mm 3mm;margin:0 0 3mm;
+      min-height:14mm;white-space:pre-wrap;font-size:10.5pt;
+    }
+    #report .q{font-weight:700;margin:0 0 1.5mm;font-size:10.5pt}
+    #report .chk{margin:0;padding:0;list-style:none;columns:2;font-size:10pt}
+    #report .chk li{padding:.8mm 0;break-inside:avoid}
+    #report .foot{margin-top:5mm;padding-top:2mm;border-top:1px solid #999;font-size:8.5pt;color:#555}
+    #report .pagebreak{break-before:page}
+    #report .blank{color:#B01F38}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">역학적 에너지 보존</p>
+  <h1><span>은평 롤러코스터</span> 에너지 탐구실</h1>
+  <p class="sub">높이를 이리저리 바꿔 보면서 위치 에너지와 운동 에너지가 어떻게 주고받는지 확인해 보세요.<br>마찰과 공기 저항은 무시하므로 <b>역학적 에너지는 어디서나 일정</b>합니다.</p>
+</header>
+
+<!-- 1. 출발 조건 -->
+<!-- 0. 학생 정보 -->
+<section class="card" id="whocard">
+  <h2>0. 이름 쓰기</h2>
+  <div class="who">
+    <label>학년<input type="text" id="s_grade" value="3" inputmode="numeric" autocomplete="off"></label>
+    <label>반<input type="text" id="s_class" placeholder="예: 5" inputmode="numeric" autocomplete="off"></label>
+    <label>번호<input type="text" id="s_no" placeholder="예: 12" inputmode="numeric" autocomplete="off"></label>
+    <label class="wide">이름<input type="text" id="s_name" placeholder="이름을 쓰세요" autocomplete="off"></label>
+  </div>
+  <p class="hint" style="margin:10px 0 0">여기에 쓴 내용은 <b>이 태블릿에만</b> 자동 저장됩니다. 앱을 닫았다 열어도 이어서 할 수 있어요.</p>
+</section>
+
+<!-- 1. 출발 조건 -->
+<section class="card">
+  <h2>1. 출발 조건 정하기</h2>
+  <div class="setup">
+    <div class="field">
+      <label for="h0">출발지 높이 h₀ (최대 50 m · 트랙에서 직접 끌어도 됩니다)</label>
+      <div class="h0row">
+        <input type="range" id="h0" min="5" max="50" step="1" value="30">
+        <span class="val" id="h0v">30 m</span>
+      </div>
+    </div>
+  </div>
+  <div class="consts" style="margin-top:14px">
+    <span class="chip">질량 <b>m = 100 kg</b></span>
+    <span class="chip">중력가속도 <b>g = 9.8 m/s²</b></span>
+    <span class="chip">역학적 에너지 <b id="Etot">29,400 J</b></span>
+    <span class="chip">기준선 h₀÷2 = <b id="halfv">15 m</b></span>
+  </div>
+</section>
+
+<!-- 2. 트랙 -->
+<section class="card">
+  <h2>2. 트랙 — 지점을 위아래로 끌어 보세요</h2>
+  <p class="hint" style="margin:-4px 0 12px">출발점과 A·B·C의 동그란 점을 <b>위아래로 드래그</b>하면 높이가 바뀝니다. 출발점보다 높게도 올릴 수 있으니, 그때 롤러코스터가 어떻게 되는지 <b>출발시켜서</b> 확인해 보세요.</p>
+  <div class="trackwrap">
+    <svg class="track" id="svg" viewBox="0 0 900 430" role="img" aria-label="롤러코스터 트랙과 각 지점의 에너지 막대">
+      <defs>
+        <linearGradient id="railg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8FB6F2"/><stop offset="1" stop-color="#4E77BE"/>
+        </linearGradient>
+      </defs>
+      <!-- 눈금 -->
+      <g id="grid"></g>
+      <!-- 기준선 -->
+      <line id="halfline" x1="30" x2="880" stroke="#FFD166" stroke-width="1.6" stroke-dasharray="7 6" opacity=".85"/>
+      <text id="halflabel" x="34" y="0" fill="#FFD166" font-size="12.5" font-family="Consolas,monospace" font-weight="700">위치 = 운동 기준선 (h₀÷2)</text>
+      <!-- 지면 -->
+      <line id="ground" x1="20" x2="885" stroke="#4E77BE" stroke-width="2"/>
+      <!-- 트랙 -->
+      <path id="rail" fill="none" stroke="url(#railg)" stroke-width="5" stroke-linecap="round"/>
+      <!-- 에너지 막대 + 지점 -->
+      <g id="bars"></g>
+      <g id="peaks"></g>
+      <!-- 차량 -->
+      <g id="car" style="display:none">
+        <rect x="-15" y="-11" width="30" height="16" rx="4" fill="#FFD166"/>
+        <circle cx="-8" cy="6" r="4" fill="#0E1A33" stroke="#FFD166" stroke-width="2"/>
+        <circle cx="8" cy="6" r="4" fill="#0E1A33" stroke="#FFD166" stroke-width="2"/>
+      </g>
+    </svg>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--pe)"></i>위치 에너지 (높이에 비례)</span>
+    <span><i class="dot" style="background:var(--ke)"></i>운동 에너지 (남은 부분)</span>
+    <span><i class="dot" style="background:var(--ticket)"></i>기준선 — 여기서 두 에너지가 같아요</span>
+    <span><i class="dot" style="background:var(--bad)"></i>모자란 에너지 — 도달할 수 없는 높이</span>
+  </div>
+  <div class="runbar">
+    <button class="btn solid" id="run">출발시키기</button>
+    <button class="btn" id="reset">처음으로</button>
+    <span class="stall" id="stallmsg"></span>
+  </div>
+
+  <!-- 실시간 에너지 -->
+  <div class="live" id="live">
+    <div class="live-head">
+      <span class="live-title">지금 이 순간</span>
+      <span class="live-nums">
+        <span data-role="lh">높이 0 m</span>
+        <span data-role="lv">속력 0 m/s</span>
+      </span>
+    </div>
+    <div class="livebar">
+      <div class="lseg pe" data-role="lpe"><span data-role="lpetxt"></span></div>
+      <div class="lseg ke" data-role="lke"><span data-role="lketxt"></span></div>
+      <div class="lhalf"></div>
+    </div>
+    <div class="live-foot">
+      <span><i class="dot" style="background:var(--pe)"></i>위치 <b data-role="lpen">0 J</b></span>
+      <span><i class="dot" style="background:var(--ke)"></i>운동 <b data-role="lken">0 J</b></span>
+      <span><i class="dot" style="background:var(--ticket)"></i>합계 <b data-role="lsum">0 J</b> — 변하지 않아요</span>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 지점 설계 -->
+<section class="card">
+  <h2>3. A · B · C 설계하기</h2>
+  <div class="points" id="points"></div>
+  <p class="hint" style="margin:12px 0 0">각 지점의 <b>조건과 높이를 자유롭게</b> 바꿔 가며 연습해 보세요. 세 지점에 같은 조건을 걸어도 되고, 다르게 걸어도 됩니다.</p>
+</section>
+
+<!-- 4. 상세 -->
+<section class="card">
+  <h2 id="dtitle">4. A 지점 자세히 보기</h2>
+  <div class="detail">
+    <div>
+      <div class="calc" id="calc"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div>
+      <svg id="barchart" viewBox="0 0 300 250" style="width:100%;height:auto" role="img" aria-label="선택한 지점의 에너지 막대그래프"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 점검 -->
+<section class="card">
+  <h2>5. 설계 점검하기</h2>
+  <button class="btn solid big" id="check">세 지점 모두 점검하기</button>
+  <div class="result" id="result"></div>
+</section>
+
+<!-- 6. 계산 연습 -->
+<section class="card" id="quizcard">
+  <h2>6. 계산 연습 문제</h2>
+  <p class="hint" style="margin:0 0 14px">답만 외우지 말고 <b>계산 과정</b>을 스스로 세워 보세요. 1번은 방금 내가 설계한 트랙에서 낸 문제예요.</p>
+  <div id="quizlist"></div>
+  <div class="runbar" style="margin-top:14px">
+    <button class="btn solid" id="grade">채점하기</button>
+    <button class="btn" id="newquiz">새 문제 받기</button>
+    <span class="score" id="quizscore"></span>
+  </div>
+</section>
+
+<!-- 7. 탐구 기록 -->
+<section class="card">
+  <h2>7. 탐구 기록 — 직접 해보면 자동으로 체크됩니다</h2>
+  <ul class="quest" id="quest">
+    <li data-k="h0"><span class="qmark">□</span><span><b>출발 높이를 두 가지 이상 바꿔 보기</b><br><em>역학적 에너지 값이 어떻게 달라지나요?</em></span></li>
+    <li data-k="run"><span class="qmark">□</span><span><b>롤러코스터를 출발시켜 보기</b><br><em>내려갈 때와 올라갈 때 두 에너지가 어떻게 바뀌나요?</em></span></li>
+    <li data-k="over"><span class="qmark">□</span><span><b>출발점보다 높은 언덕을 만들어 출발시켜 보기</b><br><em>왜 넘어가지 못할까요?</em></span></li>
+    <li data-k="eq"><span class="qmark">□</span><span><b>위치 에너지와 운동 에너지가 같아지는 높이 찾기</b><br><em>출발 높이와 어떤 관계인가요?</em></span></li>
+    <li data-k="done"><span class="qmark">□</span><span><b>A · B · C 세 조건을 모두 만족시키기</b><br><em>5번의 점검하기로 확인하세요.</em></span></li>
+    <li data-k="calc"><span class="qmark">□</span><span><b>계산 연습 문제를 모두 맞히기</b><br><em>6번에서 5문제를 모두 맞히면 체크됩니다.</em></span></li>
+  </ul>
+</section>
+
+<!-- 7. 정리 -->
+<section class="card">
+  <h2>8. 알게 된 것 쓰기</h2>
+  <div class="qa">
+    <label for="a1"><b>1.</b> 롤러코스터가 언덕을 내려올 때 위치 에너지와 운동 에너지는 각각 어떻게 변하나요? 그 까닭도 함께 쓰세요.</label>
+    <textarea id="a1" rows="3" placeholder="내려올 때 높이가 낮아지므로 ..."></textarea>
+
+    <label for="a2"><b>2.</b> 위치 에너지와 운동 에너지가 같아지는 곳의 높이는 출발 높이와 어떤 관계인가요? 왜 그런지 식으로 설명해 보세요.</label>
+    <textarea id="a2" rows="3" placeholder="mgh = E − mgh 이므로 ..."></textarea>
+
+    <label for="a3"><b>3.</b> 출발점보다 높은 언덕은 왜 넘어갈 수 없나요? 역학적 에너지 보존으로 설명해 보세요.</label>
+    <textarea id="a3" rows="3" placeholder="역학적 에너지는 일정한데 ..."></textarea>
+  </div>
+</section>
+
+<!-- 8. 제출 -->
+<section class="card" id="submitcard">
+  <h2>9. PDF로 저장해서 제출하기</h2>
+  <p class="hint" style="margin:0 0 12px">아래 버튼을 누르면 인쇄 창이 열립니다. <b>프린터(대상)를 "PDF로 저장"으로 고른 뒤 저장</b>하고, 그 파일을 과제로 올리세요.<br>
+    파일 이름은 <b>학년-반-번호_이름_역학적에너지</b> 로 자동으로 정해집니다. 저장 창에 "배경 그래픽" 항목이 있으면 <b>켜 두어야</b> 에너지 막대 색이 함께 저장됩니다.</p>
+  <button class="btn solid big" id="makepdf">제출용 PDF 만들기</button>
+  <p class="warn" id="pdfwarn"></p>
+</section>
+
+<footer>
+  <b>은평 롤러코스터</b> · 은평중학교 과학B 역학적 에너지 보존 학습용 · 인터넷 없이도 실행됩니다<br>
+  화면의 계산은 마찰과 공기 저항을 무시한 이상적인 경우입니다.<br>
+  <span class="credit">제작 · 은평중학교 상훈 선생님</span>
+</footer>
+</div>
+
+<!-- 인쇄(PDF) 전용 보고서 -->
+<div id="report"></div>
+
+<script>
+(function(){
+  "use strict";
+  var M = 100, G = 9.8, HMAX = 50;
+  var GROUND = 372, TOP = 36, PXPM = (GROUND - TOP) / HMAX;
+
+  var state = {
+    h0: 30,
+    pts: [
+      {id:"A", h:21, cond:"gt"},
+      {id:"B", h:9,  cond:"lt"},
+      {id:"C", h:4,  cond:"eq"}
+    ],
+    sel: 0,
+    drag: null   // -1 = 출발점, 0~2 = A·B·C
+  };
+
+  var CONDTXT = {gt:"위치 > 운동", eq:"위치 = 운동", lt:"위치 < 운동"};
+  var PEAKX = [80, 290, 480, 670];   // 출발, A, B, C
+  var ENDX = 862;
+
+  /* ── 화면용 / 인쇄용 색 팔레트 ── */
+  var PAL = {
+    screen: {pe:"#3DDC97", ke:"#FF7A45", bad:"#FF5C7A", mark:"#FFD166",
+             dim:"#9DB2D4", grid:"#33507F", box:"#8FB6F2", node:"#0E1A33",
+             rail:"url(#railg)", axis:"#7C93BA"},
+    print:  {pe:"#137A52", ke:"#B44A0C", bad:"#B01F38", mark:"#8A6100",
+             dim:"#444444", grid:"#C8CFDA", box:"#5A6B85", node:"#FFFFFF",
+             rail:"#274C86", axis:"#666666"}
+  };
+  var C = PAL.screen;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function y(h){ return GROUND - h * PXPM; }
+  function fmt(n){
+    var r = Math.round(n);
+    return r.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function fmtH(h){ return (Math.round(h*10)/10).toString().replace(/\.0$/,""); }
+
+  function E(){ return M * G * state.h0; }
+  function pe(h){ return M * G * h; }
+  function ke(h){ return E() - pe(h); }              // h > h₀ 이면 음수 = 도달 불가
+  function reachable(h){ return h <= state.h0 + 0.001; }
+
+  function meets(p){
+    if(!reachable(p.h)) return false;                // 도달 못 하면 조건 판정 자체가 무의미
+    var half = state.h0 / 2, e = 0.001;
+    if(p.cond === "gt") return p.h > half + e;
+    if(p.cond === "lt") return p.h < half - e && p.h >= 0;
+    return Math.abs(p.h - half) <= e;
+  }
+  function need(cond){
+    var half = state.h0 / 2;
+    if(cond === "gt") return "높이가 " + fmtH(half) + " m 보다 높고 " + fmtH(state.h0) + " m 이하여야 해요";
+    if(cond === "lt") return "높이가 " + fmtH(half) + " m 보다 낮아야 해요";
+    return "높이가 정확히 " + fmtH(half) + " m 여야 해요";
+  }
+
+  /* ── 트랙 경로 만들기 ── */
+  function railPath(){
+    var nodes = [[20,0],[PEAKX[0],state.h0]];
+    for(var i=0;i<3;i++){
+      var px = PEAKX[i+1], prev = PEAKX[i];
+      nodes.push([(prev+px)/2, 0]);
+      nodes.push([px, state.pts[i].h]);
+    }
+    nodes.push([(PEAKX[3]+ENDX)/2, 0]);
+    nodes.push([ENDX, 0]);
+    var d = "M " + nodes[0][0] + " " + y(nodes[0][1]);
+    for(var k=1;k<nodes.length;k++){
+      var a = nodes[k-1], b = nodes[k], dx = (b[0]-a[0]) / 2;
+      d += " C " + (a[0]+dx) + " " + y(a[1]) + ", " + (b[0]-dx) + " " + y(b[1]) + ", " + b[0] + " " + y(b[1]);
+    }
+    return d;
+  }
+
+  /* ── SVG 그리기 ── */
+  function drawGrid(){
+    var g = $("grid"), s = "";
+    for(var h=0; h<=HMAX; h+=10){
+      s += '<line x1="20" x2="885" y1="'+y(h)+'" y2="'+y(h)+'" stroke="'+C.grid+'" stroke-width="1" opacity="'+(h===0?0:0.45)+'"/>';
+      if(h>0) s += '<text x="892" y="'+(y(h)+4)+'" fill="'+C.axis+'" font-size="11" font-family="Consolas,monospace" text-anchor="end" opacity=".8">'+h+'</text>';
+    }
+    g.innerHTML = s;
+  }
+
+  function drawTrack(){
+    $("ground").setAttribute("y1", y(0));
+    $("ground").setAttribute("y2", y(0));
+    $("ground").setAttribute("stroke", C.rail === "url(#railg)" ? "#4E77BE" : C.rail);
+    $("rail").setAttribute("d", railPath());
+    $("rail").setAttribute("stroke", C.rail);
+
+    var half = state.h0 / 2;
+    $("halfline").setAttribute("y1", y(half));
+    $("halfline").setAttribute("y2", y(half));
+    $("halfline").setAttribute("stroke", C.mark);
+    $("halflabel").setAttribute("y", y(half) - 8);
+    $("halflabel").setAttribute("fill", C.mark);
+
+    // 에너지 막대 (출발점 + A,B,C)
+    var bars = "", peaks = "";
+    var all = [{id:"출발", h:state.h0, x:PEAKX[0], i:-1}];
+    for(var i=0;i<3;i++) all.push({id:state.pts[i].id, h:state.pts[i].h, x:PEAKX[i+1], i:i});
+
+    all.forEach(function(o){
+      var bx = o.x + 20, w = 15;
+      var over = o.h > state.h0 + 0.001;
+      // 초록 = 위치에너지(지면~높이), 주황 = 운동에너지(높이~h₀), 빨강 = 모자란 에너지(h₀~높이)
+      bars += '<rect x="'+bx+'" y="'+y(o.h)+'" width="'+w+'" height="'+Math.max(0,(y(0)-y(o.h)))+'" fill="'+C.pe+'" opacity=".9" rx="2"/>';
+      if(over){
+        bars += '<rect x="'+bx+'" y="'+y(o.h)+'" width="'+w+'" height="'+(y(state.h0)-y(o.h))+'" fill="'+C.bad+'" opacity=".5" rx="2"/>';
+      }else{
+        bars += '<rect x="'+bx+'" y="'+y(state.h0)+'" width="'+w+'" height="'+Math.max(0,(y(o.h)-y(state.h0)))+'" fill="'+C.ke+'" opacity=".9" rx="2"/>';
+      }
+      // 역학적 에너지 총량 테두리(항상 h₀ 높이 = 일정)
+      bars += '<rect x="'+bx+'" y="'+y(state.h0)+'" width="'+w+'" height="'+(y(0)-y(state.h0))+'" fill="none" stroke="'+C.box+'" stroke-width="1" rx="2" opacity=".7"/>';
+
+      var selected = (o.i === state.sel);
+      var dragging = (state.drag === o.i);
+      var col = o.i < 0 ? C.mark : (meets(state.pts[o.i]) ? C.pe : C.bad);
+      var cy = y(o.h);
+
+      // 드래그 안내: 세로 점선 + 위아래 화살표
+      peaks += '<line x1="'+o.x+'" x2="'+o.x+'" y1="'+y(0)+'" y2="'+y(HMAX)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="3 6" opacity="'+(dragging?0.6:0.18)+'"/>';
+      peaks += '<path d="M '+o.x+' '+(cy-19)+' l -4.5 6 h 9 z" fill="'+col+'" opacity="'+(dragging?1:.75)+'"/>';
+      peaks += '<path d="M '+o.x+' '+(cy+19)+' l -4.5 -6 h 9 z" fill="'+col+'" opacity="'+(dragging?1:.75)+'"/>';
+
+      peaks += '<circle cx="'+o.x+'" cy="'+cy+'" r="'+(selected||dragging?11:8)+'" fill="'+C.node+'" stroke="'+col+'" stroke-width="'+(selected||dragging?4:3)+'"/>';
+      peaks += '<text x="'+o.x+'" y="'+(cy-30)+'" fill="'+col+'" font-size="15" font-weight="800" text-anchor="middle" font-family="Consolas,monospace">'+o.id+'</text>';
+      peaks += '<text x="'+o.x+'" y="'+(y(0)+19)+'" fill="'+(dragging?col:C.dim)+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace" font-weight="'+(dragging?700:400)+'">'+fmtH(o.h)+' m</text>';
+
+      peaks += '<circle class="peak-hit" data-i="'+o.i+'" cx="'+o.x+'" cy="'+cy+'" r="28" fill="transparent">'
+        + '<title>'+o.id+' — 위아래로 끌어 높이 조절</title></circle>';
+    });
+    $("bars").innerHTML = bars;
+    $("peaks").innerHTML = peaks;
+
+    Array.prototype.forEach.call(document.querySelectorAll(".peak-hit"), function(el){
+      el.addEventListener("pointerdown", beginDrag);
+    });
+  }
+
+  /* ── 지점 카드: 한 번만 만들고, 이후에는 값만 갱신 ──
+     (슬라이더를 드래그하는 중에 요소를 다시 만들면 드래그가 끊기므로 분리) */
+  function buildCards(){
+    var box = $("points"), html = "";
+    state.pts.forEach(function(p, i){
+      html += '<div class="pt" data-i="'+i+'">'
+        + '<div class="pt-head"><span class="pt-name">'+p.id+' 지점</span>'
+        + '<span class="status" data-role="status"></span></div>'
+        + '<div class="segs" role="group" aria-label="'+p.id+' 조건">'
+        + ['gt','eq','lt'].map(function(c){
+            return '<button class="seg" data-c="'+c+'" data-i="'+i+'" aria-pressed="false">'
+              + (c==='gt'?'위치&gt;운동':c==='eq'?'위치=운동':'위치&lt;운동') + '</button>';
+          }).join("")
+        + '</div>'
+        + '<div class="hrow"><input type="range" class="hsl" data-i="'+i+'" min="0" max="50" step="0.5" value="'+p.h+'" aria-label="'+p.id+' 지점 높이">'
+        + '<span class="val" data-role="hval"></span></div>'
+        + '<div class="mini" data-role="mini"></div>'
+        + '</div>';
+    });
+    box.innerHTML = html;
+
+    Array.prototype.forEach.call(box.querySelectorAll(".pt"), function(el){
+      el.addEventListener("click", function(ev){
+        if(ev.target.closest(".seg") || ev.target.closest("input")) return;
+        state.sel = +el.getAttribute("data-i"); render();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".seg"), function(el){
+      el.addEventListener("click", function(){
+        var i = +el.getAttribute("data-i");
+        state.pts[i].cond = el.getAttribute("data-c");
+        state.sel = i; hideResult(); render();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".hsl"), function(el){
+      el.addEventListener("input", function(){
+        var i = +el.getAttribute("data-i");
+        state.pts[i].h = +el.value;
+        state.sel = i; hideResult(); render();
+      });
+    });
+  }
+
+  function drawCards(){
+    var cards = $("points").querySelectorAll(".pt");
+    state.pts.forEach(function(p, i){
+      var el = cards[i], ok = meets(p), over = !reachable(p.h);
+      el.classList.toggle("sel", i === state.sel);
+      var st = el.querySelector('[data-role=status]');
+      st.className = "status " + (ok ? "ok" : "no");
+      st.textContent = over ? "도달 불가" : (ok ? "조건 만족" : "조건 불만족");
+      Array.prototype.forEach.call(el.querySelectorAll(".seg"), function(b){
+        b.setAttribute("aria-pressed", String(p.cond === b.getAttribute("data-c")));
+      });
+      var sl = el.querySelector(".hsl");
+      if(+sl.value !== p.h) sl.value = p.h;
+      el.querySelector('[data-role=hval]').textContent = fmtH(p.h) + " m";
+      el.querySelector('[data-role=mini]').innerHTML = over
+        ? '<span style="color:#FF5C7A">에너지 ' + fmt(-ke(p.h)) + ' J 부족<br>여기까지 못 올라가요</span>'
+        : "위치 " + fmt(pe(p.h)) + " J<br>운동 " + fmt(ke(p.h)) + " J";
+    });
+  }
+
+  /* ── 상세 계산 ── */
+  function drawDetail(){
+    var p = state.pts[state.sel], h = p.h, Ev = E(), over = !reachable(h);
+    $("dtitle").textContent = "4. " + p.id + " 지점 자세히 보기";
+
+    var html = ""
+      + '<div><span class="lbl">역학적 에너지(출발점에서 결정)</span><br>'
+      + 'E = m × g × h₀ = 100 × 9.8 × ' + fmtH(state.h0) + ' = <span class="me">' + fmt(Ev) + ' J</span></div>'
+      + '<hr>'
+      + '<div><span class="lbl">' + p.id + ' 지점 위치 에너지</span><br>'
+      + 'E<sub>p</sub> = m × g × h = 100 × 9.8 × ' + fmtH(h) + ' = <span class="pe">' + fmt(pe(h)) + ' J</span></div>'
+      + '<div style="margin-top:8px"><span class="lbl">' + p.id + ' 지점 운동 에너지</span><br>'
+      + 'E<sub>k</sub> = E − E<sub>p</sub> = ' + fmt(Ev) + ' − ' + fmt(pe(h)) + ' = '
+      + (over
+          ? '<span style="color:#FF5C7A;font-weight:700">' + fmt(ke(h)) + ' J</span>'
+          : '<span class="ke">' + fmt(ke(h)) + ' J</span>')
+      + '</div>';
+
+    if(over){
+      html += '<hr><div style="color:#FFCBD6">운동 에너지는 음수가 될 수 없습니다.<br>'
+        + '가진 에너지보다 <b>' + fmt(-ke(h)) + ' J</b> 이 모자라 이 높이까지 올라가지 못해요.</div>';
+    }else{
+      html += '<hr>'
+        + '<div><span class="lbl">속력</span> v = √(2g(h₀−h)) = <b>' + (Math.round(Math.sqrt(2*G*(state.h0-h))*10)/10) + ' m/s</b></div>'
+        + '<div style="margin-top:6px"><span class="lbl">비교</span> <span class="pe">' + fmt(pe(h)) + '</span> '
+        + (pe(h)>ke(h)?"&gt;":pe(h)<ke(h)?"&lt;":"=") + ' <span class="ke">' + fmt(ke(h)) + '</span></div>';
+    }
+    $("calc").innerHTML = html;
+
+    var v = $("verdict"), ok = meets(p);
+    v.className = "verdict " + (ok ? "ok" : "no");
+    v.innerHTML = over
+      ? "✘ 출발 높이 " + fmtH(state.h0) + " m 보다 높아서 롤러코스터가 <b>도달할 수 없는 지점</b>입니다. 출발시켜 보면 여기서 되돌아와요."
+      : (ok
+        ? "✔ 목표 조건 <b>" + CONDTXT[p.cond] + "</b> 을 만족합니다."
+        : "✘ 목표 조건 <b>" + CONDTXT[p.cond] + "</b> 을 만족하지 못했어요. " + need(p.cond) + ".");
+
+    drawBar(p);
+  }
+
+  function drawBar(p){
+    var Ev = E(), PEv = pe(p.h), KEv = ke(p.h), over = !reachable(p.h);
+    var base = 210, top = 26, full = base - top;
+    var bx = 92, bw = 92;
+    var s = "";
+    s += '<text x="'+(bx+bw/2)+'" y="16" fill="'+C.dim+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace">역학적 에너지 '+fmt(Ev)+' J</text>';
+
+    if(over){
+      var hOver = full * Math.min(1.4, (PEv - Ev) / Ev);   // 넘치는 부분 (그림 밖으로 나가지 않게 제한)
+      s += '<rect x="'+bx+'" y="'+(top - hOver)+'" width="'+bw+'" height="'+hOver+'" fill="'+C.bad+'" opacity=".45" rx="4"/>';
+      s += '<rect x="'+bx+'" y="'+top+'" width="'+bw+'" height="'+full+'" fill="'+C.pe+'" rx="4"/>';
+      s += '<text x="'+(bx+bw/2)+'" y="'+(top - hOver/2 + 5)+'" fill="'+C.bad+'" font-size="12" font-weight="800" text-anchor="middle" font-family="Consolas,monospace">'+fmt(-KEv)+' 부족</text>';
+      s += '<text x="'+(bx+bw/2)+'" y="'+(top + full/2 + 5)+'" fill="#07301F" font-size="13" font-weight="800" text-anchor="middle" font-family="Consolas,monospace">'+fmt(Ev)+'</text>';
+      s += '<rect x="'+bx+'" y="'+top+'" width="'+bw+'" height="'+full+'" fill="none" stroke="'+C.box+'" stroke-width="1.5" rx="4"/>';
+      s += '<text x="'+(bx+bw/2)+'" y="'+(base+22)+'" fill="'+C.dim+'" font-size="12.5" text-anchor="middle">'+p.id+' 지점 · '+fmtH(p.h)+' m</text>';
+      s += '<text x="'+(bx+bw/2)+'" y="'+(base+41)+'" fill="'+C.bad+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace">필요한 위치 에너지 '+fmt(PEv)+' J</text>';
+      s += '<text x="'+(bx+bw/2)+'" y="'+(base+58)+'" fill="'+C.bad+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace">가진 에너지 '+fmt(Ev)+' J</text>';
+      $("barchart").innerHTML = s;
+      return;
+    }
+
+    var hp = Ev > 0 ? full * (PEv / Ev) : 0;
+    var hk = full - hp;
+    s += '<rect x="'+bx+'" y="'+(base-hp-hk)+'" width="'+bw+'" height="'+hk+'" fill="'+C.ke+'" rx="4"/>';
+    s += '<rect x="'+bx+'" y="'+(base-hp)+'" width="'+bw+'" height="'+hp+'" fill="'+C.pe+'" rx="4"/>';
+    s += '<rect x="'+bx+'" y="'+top+'" width="'+bw+'" height="'+full+'" fill="none" stroke="'+C.box+'" stroke-width="1.5" rx="4"/>';
+    if(hk > 15) s += '<text x="'+(bx+bw/2)+'" y="'+(base-hp-hk/2+5)+'" fill="#2A1408" font-size="13" font-weight="800" text-anchor="middle" font-family="Consolas,monospace">'+fmt(KEv)+'</text>';
+    if(hp > 15) s += '<text x="'+(bx+bw/2)+'" y="'+(base-hp/2+5)+'" fill="#07301F" font-size="13" font-weight="800" text-anchor="middle" font-family="Consolas,monospace">'+fmt(PEv)+'</text>';
+    s += '<line x1="'+(bx-16)+'" x2="'+(bx+bw+16)+'" y1="'+(base-full/2)+'" y2="'+(base-full/2)+'" stroke="'+C.mark+'" stroke-width="1.6" stroke-dasharray="6 5"/>';
+    s += '<text x="'+(bx+bw+20)+'" y="'+(base-full/2+4)+'" fill="'+C.mark+'" font-size="11" font-family="Consolas,monospace">절반</text>';
+    s += '<text x="'+(bx+bw/2)+'" y="'+(base+22)+'" fill="'+C.dim+'" font-size="12.5" text-anchor="middle">'+p.id+' 지점 · '+fmtH(p.h)+' m</text>';
+    s += '<text x="'+(bx+bw/2)+'" y="'+(base+40)+'" fill="'+C.ke+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace">운동 '+fmt(KEv)+' J</text>';
+    s += '<text x="'+(bx+bw/2)+'" y="'+(base+57)+'" fill="'+C.pe+'" font-size="12" text-anchor="middle" font-family="Consolas,monospace">위치 '+fmt(PEv)+' J</text>';
+    $("barchart").innerHTML = s;
+  }
+
+  /* ── 점검 ── */
+  function hideResult(){ $("result").classList.remove("show"); }
+
+  function check(){
+    var box = $("result"), html = "", allok = true, anyOver = false;
+    state.pts.forEach(function(p){
+      var ok = meets(p), over = !reachable(p.h);
+      if(!ok) allok = false;
+      if(over) anyOver = true;
+      html += '<div class="rline"><span class="rmark '+(ok?"ok":"no")+'">'+(ok?"✔":"✘")+'</span><span>'
+        + '<b>'+p.id+' 지점</b> — 목표 '+CONDTXT[p.cond]+' / 설정 높이 '+fmtH(p.h)+' m<br>'
+        + (over
+            ? '<span style="color:#FFCBD6">출발 높이 '+fmtH(state.h0)+' m 보다 높아 도달할 수 없어요. 에너지가 '+fmt(-ke(p.h))+' J 모자랍니다.</span>'
+            : '위치 '+fmt(pe(p.h))+' J, 운동 '+fmt(ke(p.h))+' J → '
+              + (ok ? "조건을 만족했어요." : '<span style="color:#FFCBD6">'+need(p.cond)+'.</span>'))
+        + '</span></div>';
+    });
+    html += '<div class="summary">' + summaryText() + '</div>';
+    html += '<div class="hint" style="margin-top:10px">' + (allok
+      ? "세 지점 모두 조건을 만족했어요. 위 계산 과정을 보지 않고 <b>자신의 말로</b> 설명할 수 있는지 확인해 보세요."
+      : (anyOver
+          ? "출발 높이보다 높은 지점이 있어요. 롤러코스터는 <b>출발한 높이보다 높이 올라갈 수 없습니다.</b> 출발시켜 보고 어떻게 되는지 확인해 보세요."
+          : "조건을 만족하지 못한 지점의 높이를 다시 조절해 보세요. <b>기준선(h₀÷2)</b>이 힌트예요.")) + '</div>';
+    if(allok) markProgress("done");
+    box.innerHTML = html;
+    box.classList.add("show");
+    if(box.scrollIntoView){ try{ box.scrollIntoView({behavior:"smooth", block:"nearest"}); }catch(e){} }
+  }
+
+  function summaryText(){
+    var t = "[내 설계 요약]\n";
+    t += "출발 높이 h₀ = " + fmtH(state.h0) + " m, m = 100 kg, g = 9.8 m/s²\n";
+    t += "역학적 에너지 E = 100 × 9.8 × " + fmtH(state.h0) + " = " + fmt(E()) + " J\n\n";
+    state.pts.forEach(function(p){
+      t += p.id + " 지점 (" + CONDTXT[p.cond] + ")\n";
+      t += "  설정 높이: " + fmtH(p.h) + " m\n";
+      t += "  위치 에너지 = 100 × 9.8 × " + fmtH(p.h) + " = " + fmt(pe(p.h)) + " J\n";
+      if(reachable(p.h)){
+        t += "  운동 에너지 = " + fmt(E()) + " − " + fmt(pe(p.h)) + " = " + fmt(ke(p.h)) + " J\n";
+      }else{
+        t += "  → 필요한 위치 에너지가 역학적 에너지보다 " + fmt(-ke(p.h)) + " J 커서 도달 불가\n";
+      }
+    });
+    return t;
+  }
+
+  /* ── 주행 애니메이션 ── */
+  /* ── 실시간 에너지 표시 ── */
+  var liveEls = null;
+  function liveInit(){
+    var L = $("live");
+    liveEls = {
+      h: L.querySelector('[data-role=lh]'),
+      v: L.querySelector('[data-role=lv]'),
+      pe: L.querySelector('[data-role=lpe]'),
+      ke: L.querySelector('[data-role=lke]'),
+      petxt: L.querySelector('[data-role=lpetxt]'),
+      ketxt: L.querySelector('[data-role=lketxt]'),
+      pen: L.querySelector('[data-role=lpen]'),
+      ken: L.querySelector('[data-role=lken]'),
+      sum: L.querySelector('[data-role=lsum]')
+    };
+  }
+  function liveUpdate(h, v){
+    var Ev = E(), PEv = M * G * h, KEv = Math.max(0, Ev - PEv);
+    var r = Ev > 0 ? PEv / Ev : 0;
+    liveEls.h.textContent = "높이 " + (Math.round(h*10)/10) + " m";
+    liveEls.v.textContent = "속력 " + (Math.round(v*10)/10) + " m/s";
+    liveEls.pe.style.width = (r * 100) + "%";
+    liveEls.ke.style.width = ((1 - r) * 100) + "%";
+    liveEls.petxt.textContent = r > 0.14 ? fmt(PEv) : "";
+    liveEls.ketxt.textContent = (1 - r) > 0.14 ? fmt(KEv) : "";
+    liveEls.pen.textContent = fmt(PEv) + " J";
+    liveEls.ken.textContent = fmt(KEv) + " J";
+    liveEls.sum.textContent = fmt(PEv + KEv) + " J";
+  }
+
+  /* ── 주행 애니메이션 ── */
+  var anim = null;
+  function stopRun(){
+    if(anim){ cancelAnimationFrame(anim); anim = null; }
+    $("car").style.display = "none";
+    $("run").textContent = "출발시키기";
+    $("stallmsg").textContent = "";
+    if(liveEls) liveUpdate(state.h0, 0);
+  }
+
+  // 첫 언덕 꼭대기의 경로 길이(x가 단조 증가하므로 이분 탐색)
+  function lengthAtX(rail, targetX){
+    var lo = 0, hi = rail.getTotalLength();
+    for(var k = 0; k < 24; k++){
+      var mid = (lo + hi) / 2;
+      if(rail.getPointAtLength(mid).x < targetX) lo = mid; else hi = mid;
+    }
+    return hi;
+  }
+
+  function startRun(){
+    stopRun();
+    var rail = $("rail"), car = $("car");
+    if(!rail.getTotalLength || !rail.getPointAtLength){
+      $("stallmsg").textContent = "이 브라우저에서는 주행 애니메이션을 지원하지 않아요. 아래 계산과 막대그래프로 확인해 주세요.";
+      return;
+    }
+    var len = rail.getTotalLength();
+    function hAt(u){ return (GROUND - rail.getPointAtLength(Math.max(0, Math.min(u, len))).y) / PXPM; }
+
+    // 실제 롤러코스터처럼 첫 언덕 꼭대기에서 출발
+    var s0 = Math.min(lengthAtX(rail, PEAKX[0]) + 10, len);
+    var s = s0, dir = 1, last = null, told = false;
+    car.style.display = "";
+    $("run").textContent = "멈추기";
+    $("stallmsg").textContent = "";
+    markProgress("run");
+
+    function step(ts){
+      if(last === null) last = ts;
+      var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+
+      var h = hAt(s);
+      var v = Math.sqrt(Math.max(0, 2 * G * (state.h0 - h)));
+
+      // 다음 위치가 출발 높이보다 높으면 넘어가지 못하고 되돌아온다
+      var stepLen = Math.max(v, 0.9) * PXPM * dt * 0.55;
+      var next = s + dir * stepLen;
+      if(next > len){ s = s0; dir = 1; last = null; anim = requestAnimationFrame(step); return; }
+      if(dir < 0 && next <= s0){
+        // 되돌아와 출발 언덕 꼭대기(= 출발 높이)에 닿으면 다시 앞으로
+        s = s0; dir = 1;
+      }else if(hAt(next) > state.h0 + 0.02){
+        dir = -dir;
+        if(!told){
+          told = true;
+          $("stallmsg").textContent = "출발 높이보다 높은 언덕은 넘지 못해 되돌아옵니다 — 운동 에너지가 0이 되었어요.";
+        }
+      }else{
+        s = next;
+      }
+
+      var pt = rail.getPointAtLength(Math.max(0, Math.min(s, len)));
+      var pt2 = rail.getPointAtLength(Math.max(0, Math.min(s + 3, len)));
+      var ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+      car.setAttribute("transform", "translate(" + pt.x + "," + (pt.y - 9) + ") rotate(" + ang + ")");
+
+      liveUpdate(hAt(s), Math.sqrt(Math.max(0, 2 * G * (state.h0 - hAt(s)))));
+      anim = requestAnimationFrame(step);
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  /* ── 트랙 위에서 높이 끌어 조절하기 ── */
+  function svgHeightAt(evt){
+    var svg = $("svg"), ctm = svg.getScreenCTM();
+    if(!ctm) return null;
+    var pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    var p = pt.matrixTransform(ctm.inverse());
+    return (GROUND - p.y) / PXPM;
+  }
+
+  function beginDrag(ev){
+    var i = +this.getAttribute("data-i");
+    state.drag = i;
+    if(i >= 0) state.sel = i;
+    stopRun(); hideResult();
+    $("svg").classList.add("dragging");
+    ev.preventDefault();
+    render();
+  }
+
+  function moveDrag(ev){
+    if(state.drag === null) return;
+    var h = svgHeightAt(ev);
+    if(h === null) return;
+    if(state.drag < 0){
+      // 출발점: 1 m 단위, 5~50 m
+      var nh = Math.min(HMAX, Math.max(5, Math.round(h)));
+      if(nh !== state.h0){
+        state.h0 = nh;
+        $("h0").value = nh;
+      }
+    }else{
+      // A·B·C: 0.5 m 단위, 0 ~ 50 m (출발점보다 높게도 올릴 수 있음)
+      state.pts[state.drag].h = Math.min(HMAX, Math.max(0, Math.round(h * 2) / 2));
+    }
+    ev.preventDefault();
+    render();
+  }
+
+  function endDrag(){
+    if(state.drag === null) return;
+    state.drag = null;
+    $("svg").classList.remove("dragging");
+    render(); save();
+  }
+
+  window.addEventListener("pointermove", moveDrag, {passive:false});
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  /* ══════════ 계산 연습 문제 ══════════ */
+
+  var quiz = {items:[], graded:false, score:0};
+
+  function ri(lo, hi){ return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  function pick(arr){ return arr[ri(0, arr.length - 1)]; }
+
+  // 답이 깔끔한 정수가 되도록 높이는 정수만 사용 (100 × 9.8 × h = 980h)
+  function makeItem(type, H, h, tag){
+    var Ev = 980 * H, PEv = 980 * h, KEv = Ev - PEv;
+    var head = (tag ? tag : "출발 높이 " + H + " m 인 롤러코스터")
+      + "<span class=\"given\">m = 100 kg · g = 9.8 m/s² · 마찰과 공기 저항 무시</span>";
+
+    if(type === "pe") return {
+      q: head, ask: "높이 " + h + " m 인 지점에서 <b>위치 에너지</b>는 얼마인가요?",
+      unit: "J", ans: PEv, tol: 1,
+      sol: "E<sub>p</sub> = m × g × h<br>= 100 × 9.8 × " + h + " = <span class=\"k\">" + fmt(PEv) + " J</span>"
+    };
+    if(type === "ke") return {
+      q: head, ask: "높이 " + h + " m 인 지점에서 <b>운동 에너지</b>는 얼마인가요?",
+      unit: "J", ans: KEv, tol: 1,
+      sol: "역학적 에너지 E = 100 × 9.8 × " + H + " = " + fmt(Ev) + " J<br>"
+         + "위치 에너지 E<sub>p</sub> = 100 × 9.8 × " + h + " = " + fmt(PEv) + " J<br>"
+         + "E<sub>k</sub> = E − E<sub>p</sub> = " + fmt(Ev) + " − " + fmt(PEv) + " = <span class=\"k\">" + fmt(KEv) + " J</span>"
+    };
+    if(type === "me") return {
+      q: head, ask: "높이 " + h + " m 인 지점에서 <b>역학적 에너지</b>는 얼마인가요?",
+      unit: "J", ans: Ev, tol: 1,
+      sol: "역학적 에너지는 <span class=\"k\">어느 지점에서나 같습니다.</span><br>"
+         + "출발점에서 E = m × g × h₀ = 100 × 9.8 × " + H + " = <span class=\"k\">" + fmt(Ev) + " J</span><br>"
+         + "실제로 " + h + " m 지점에서도 " + fmt(PEv) + " + " + fmt(KEv) + " = " + fmt(Ev) + " J 입니다."
+    };
+    if(type === "h_pe") return {
+      q: head, ask: "<b>위치 에너지가 " + fmt(PEv) + " J</b> 인 지점의 높이는 몇 m 인가요?",
+      unit: "m", ans: h, tol: 0.1,
+      sol: "E<sub>p</sub> = m × g × h 이므로<br>"
+         + "h = E<sub>p</sub> ÷ (m × g) = " + fmt(PEv) + " ÷ (100 × 9.8) = <span class=\"k\">" + h + " m</span>"
+    };
+    return {  // h_ke
+      q: head, ask: "<b>운동 에너지가 " + fmt(KEv) + " J</b> 인 지점의 높이는 몇 m 인가요?",
+      unit: "m", ans: h, tol: 0.1,
+      sol: "역학적 에너지 E = 100 × 9.8 × " + H + " = " + fmt(Ev) + " J<br>"
+         + "E<sub>p</sub> = E − E<sub>k</sub> = " + fmt(Ev) + " − " + fmt(KEv) + " = " + fmt(PEv) + " J<br>"
+         + "h = " + fmt(PEv) + " ÷ (100 × 9.8) = <span class=\"k\">" + h + " m</span>"
+    };
+  }
+
+  function newQuiz(){
+    var items = [];
+
+    // 1번: 학생이 방금 설계한 트랙에서 출제 (도달 가능한 지점 중에서)
+    var mine = state.pts.filter(function(p){ return reachable(p.h) && p.h > 0; });
+    var H0 = Math.round(state.h0), firstType = null;
+    if(mine.length && H0 >= 2){
+      var p = pick(mine), mh = Math.round(p.h);
+      if(mh > H0) mh = H0;
+      firstType = pick(["pe","ke"]);
+      items.push(makeItem(firstType, H0, mh,
+        "내가 설계한 트랙 — 출발 높이 " + H0 + " m, <b>" + p.id + " 지점</b>의 높이 " + mh + " m"));
+    }
+
+    // 나머지: 유형이 겹치지 않도록 섞어서 출제
+    var types = ["pe","ke","me","h_pe","h_ke"].filter(function(t){ return t !== firstType; });
+    for(var t = types.length - 1; t > 0; t--){ var j = ri(0,t), tmp = types[t]; types[t] = types[j]; types[j] = tmp; }
+    for(var i = 0; items.length < 5; i++){
+      var H = ri(3, 10) * 5;              // 15 ~ 50 m
+      var h = ri(1, H - 1);               // 0 < h < H
+      items.push(makeItem(types[i % types.length], H, h, null));
+    }
+
+    quiz = {items: items, graded: false, score: 0};
+    drawQuiz();
+    save();
+  }
+
+  function drawQuiz(){
+    var html = "";
+    quiz.items.forEach(function(it, i){
+      html += '<div class="qz" data-i="'+i+'">'
+        + '<div class="qz-q"><b>문제 ' + (i+1) + '.</b> ' + it.q + '<div style="margin-top:7px">' + it.ask + '</div></div>'
+        + '<div class="qz-a">'
+        +   '<input type="text" class="qzin" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="답" value="'+(it.my||"")+'" aria-label="문제 '+(i+1)+' 답">'
+        +   '<span class="qz-unit">' + it.unit + '</span>'
+        +   '<span class="qz-mark"></span>'
+        + '</div>'
+        + '<div class="qz-sol" style="display:none">' + it.sol + '</div>'
+        + '</div>';
+    });
+    $("quizlist").innerHTML = html;
+    Array.prototype.forEach.call($("quizlist").querySelectorAll(".qzin"), function(el){
+      el.addEventListener("input", function(){
+        quiz.items[+el.getAttribute("data-i")].my = el.value;
+        save();
+      });
+    });
+    if(quiz.graded) showGrades();
+  }
+
+  function parseNum(v){
+    if(v == null) return NaN;
+    var t = String(v).replace(/,/g, "").replace(/\s/g, "").replace(/[Jm미터]/gi, "");
+    return t === "" ? NaN : Number(t);
+  }
+
+  function showGrades(){
+    var right = 0;
+    Array.prototype.forEach.call($("quizlist").children, function(box, i){
+      var it = quiz.items[i], v = parseNum(it.my);
+      var ok = isFinite(v) && Math.abs(v - it.ans) <= it.tol;
+      it.ok = ok;
+      if(ok) right++;
+      box.classList.toggle("right", ok);
+      box.classList.toggle("wrong", !ok);
+      var mk = box.querySelector(".qz-mark");
+      mk.className = "qz-mark " + (ok ? "o" : "x");
+      mk.textContent = ok ? "○" : "✗";
+      box.querySelector(".qz-sol").style.display = ok ? "none" : "block";
+    });
+    quiz.score = right;
+    $("quizscore").textContent = "5문제 중 " + right + "문제 정답";
+    if(right === 5) markProgress("calc");
+  }
+
+  function gradeQuiz(){
+    Array.prototype.forEach.call($("quizlist").querySelectorAll(".qzin"), function(el){
+      quiz.items[+el.getAttribute("data-i")].my = el.value;
+    });
+    quiz.graded = true;
+    showGrades();
+    save();
+  }
+
+  /* ══════════ 학습 기록 · 저장 · 제출 ══════════ */
+
+  var progress = {h0:false, run:false, over:false, eq:false, done:false, calc:false};
+  var seenH0 = {};
+  var STORE = "eunpyeong_coaster_v1";
+
+  function markProgress(k){
+    if(progress[k]) return;
+    progress[k] = true;
+    drawQuest(); save();
+  }
+  function drawQuest(){
+    Array.prototype.forEach.call($("quest").children, function(li){
+      var on = progress[li.getAttribute("data-k")];
+      li.classList.toggle("on", !!on);
+      li.querySelector(".qmark").textContent = on ? "☑" : "□";
+    });
+  }
+  function noteH0(){
+    seenH0[state.h0] = true;
+    var n = 0; for(var k in seenH0) if(seenH0.hasOwnProperty(k)) n++;
+    if(n >= 2) markProgress("h0");
+  }
+  function noteHeights(){
+    state.pts.forEach(function(p){
+      if(!reachable(p.h)) markProgress("over");
+      if(reachable(p.h) && Math.abs(p.h - state.h0/2) <= 0.001) markProgress("eq");
+    });
+  }
+
+  function save(){
+    try{
+      localStorage.setItem(STORE, JSON.stringify({
+        h0: state.h0, pts: state.pts, progress: progress, seenH0: seenH0,
+        who: {g:$("s_grade").value, c:$("s_class").value, n:$("s_no").value, name:$("s_name").value},
+        ans: {a1:$("a1").value, a2:$("a2").value, a3:$("a3").value},
+        quiz: quiz
+      }));
+    }catch(e){ /* 저장 공간이 없어도 앱은 그대로 동작 */ }
+  }
+  var loadedFromStore = false;
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE);
+      if(!raw) return;
+      loadedFromStore = true;
+      var o = JSON.parse(raw);
+      if(o.h0) state.h0 = o.h0;
+      if(o.pts && o.pts.length === 3) state.pts = o.pts;
+      if(o.progress) for(var k in progress) if(o.progress[k]) progress[k] = true;
+      if(o.seenH0) seenH0 = o.seenH0;
+      if(o.who){ $("s_grade").value=o.who.g||"3"; $("s_class").value=o.who.c||""; $("s_no").value=o.who.n||""; $("s_name").value=o.who.name||""; }
+      if(o.ans){ $("a1").value=o.ans.a1||""; $("a2").value=o.ans.a2||""; $("a3").value=o.ans.a3||""; }
+      if(o.quiz && o.quiz.items && o.quiz.items.length) quiz = o.quiz;
+      $("h0").value = state.h0;
+    }catch(e){ /* 저장된 내용이 손상되면 무시하고 새로 시작 */ }
+  }
+
+  /* ── 제출용 보고서 만들기 ── */
+  var QTEXT = [
+    "롤러코스터가 언덕을 내려올 때 위치 에너지와 운동 에너지는 각각 어떻게 변하나요? 그 까닭도 함께 쓰세요.",
+    "위치 에너지와 운동 에너지가 같아지는 곳의 높이는 출발 높이와 어떤 관계인가요? 왜 그런지 식으로 설명해 보세요.",
+    "출발점보다 높은 언덕은 왜 넘어갈 수 없나요? 역학적 에너지 보존으로 설명해 보세요."
+  ];
+  var QUESTTEXT = {
+    h0:"출발 높이를 두 가지 이상 바꿔 보기",
+    run:"롤러코스터를 출발시켜 보기",
+    over:"출발점보다 높은 언덕을 만들어 출발시켜 보기",
+    eq:"위치 에너지와 운동 에너지가 같아지는 높이 찾기",
+    done:"A · B · C 세 조건을 모두 만족시키기",
+    calc:"계산 연습 문제를 모두 맞히기"
+  };
+
+  function esc(t){
+    return String(t == null ? "" : t)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function ansOrBlank(v){
+    return v && v.trim() ? esc(v.trim()) : '<span class="blank">(답을 쓰지 않았습니다)</span>';
+  }
+
+  function buildReport(){
+    // 인쇄용 팔레트로 다시 그린 뒤 그림을 복제
+    C = PAL.print; drawTrack(); drawDetail();
+    var trackSVG = $("svg").cloneNode(true);
+    var carEl = trackSVG.querySelector("#car"); if(carEl) carEl.parentNode.removeChild(carEl);
+    Array.prototype.forEach.call(trackSVG.querySelectorAll(".peak-hit"), function(e){ e.parentNode.removeChild(e); });
+    trackSVG.removeAttribute("id"); trackSVG.removeAttribute("class");
+
+    var charts = state.pts.map(function(p){
+      var save = state.sel;
+      state.sel = state.pts.indexOf(p); drawBar(p);
+      var c = $("barchart").cloneNode(true); c.removeAttribute("id");
+      state.sel = save;
+      return '<div>' + c.outerHTML + '</div>';
+    }).join("");
+
+    C = PAL.screen; drawTrack(); drawDetail();   // 화면 색으로 복구
+
+    var d = new Date();
+    var when = d.getFullYear() + "년 " + (d.getMonth()+1) + "월 " + d.getDate() + "일";
+    var who = $("s_grade").value + "학년 " + $("s_class").value + "반 " + $("s_no").value + "번 " + $("s_name").value;
+
+    var rows = state.pts.map(function(p){
+      var ok = meets(p), over = !reachable(p.h);
+      return '<tr><td><b>' + p.id + '</b></td><td>' + CONDTXT[p.cond] + '</td>'
+        + '<td class="num">' + fmtH(p.h) + ' m</td>'
+        + '<td class="num">100 × 9.8 × ' + fmtH(p.h) + ' = ' + fmt(pe(p.h)) + ' J</td>'
+        + '<td class="num">' + (over ? "—" : fmt(E()) + " − " + fmt(pe(p.h)) + " = " + fmt(ke(p.h)) + " J") + '</td>'
+        + '<td class="' + (ok ? "ok" : "no") + '">' + (over ? "도달 불가" : (ok ? "만족" : "불만족")) + '</td></tr>';
+    }).join("");
+
+    var chk = Object.keys(QUESTTEXT).map(function(k){
+      return '<li>' + (progress[k] ? "☑" : "□") + " " + QUESTTEXT[k] + '</li>';
+    }).join("");
+
+    var html = ''
+      + '<div class="rhead">'
+      +   '<div><h1>은평 롤러코스터 — 에너지 탐구 학습 기록</h1>'
+      +   '<div style="font-size:10pt;color:#555">은평중학교 과학B · 역학적 에너지 보존 · ' + when + '</div></div>'
+      +   '<div class="rwho"><b>' + esc(who) + '</b></div>'
+      + '</div>'
+
+      + '<h2>1. 내가 정한 조건</h2>'
+      + '<table><tr><th>질량 m</th><th>중력가속도 g</th><th>출발 높이 h₀</th><th>역학적 에너지 E = mgh₀</th></tr>'
+      + '<tr><td class="num">100 kg</td><td class="num">9.8 m/s²</td><td class="num">' + fmtH(state.h0) + ' m</td>'
+      + '<td class="num">100 × 9.8 × ' + fmtH(state.h0) + ' = <b>' + fmt(E()) + ' J</b></td></tr></table>'
+      + '<p style="font-size:9.5pt;color:#555;margin:1.5mm 0 0">마찰과 공기 저항은 무시함. 위치 에너지와 운동 에너지가 같아지는 높이 = h₀ ÷ 2 = '
+      + fmtH(state.h0/2) + ' m</p>'
+
+      + '<h2>2. 내가 설계한 트랙</h2>'
+      + trackSVG.outerHTML
+
+      + '<h2>3. 각 지점의 계산</h2>'
+      + '<table><tr><th>지점</th><th>목표 조건</th><th>설정 높이</th><th>위치 에너지 E<sub>p</sub> = mgh</th><th>운동 에너지 E<sub>k</sub> = E − E<sub>p</sub></th><th>판정</th></tr>'
+      + rows + '</table>'
+      + '<div class="charts">' + charts + '</div>'
+
+      + '<div class="pagebreak"></div>'
+      + '<h2>4. 계산 연습 결과</h2>'
+      + (quiz.graded
+          ? '<table><tr><th style="width:8mm">번호</th><th>문제</th><th style="width:22mm">내 답</th><th style="width:22mm">정답</th><th style="width:12mm">채점</th></tr>'
+            + quiz.items.map(function(it, i){
+                var my = (it.my == null || String(it.my).trim() === "") ? "—" : esc(it.my);
+                return '<tr><td class="num">' + (i+1) + '</td>'
+                  + '<td>' + it.ask.replace(/<[^>]+>/g, "") + '</td>'
+                  + '<td class="num">' + my + " " + it.unit + '</td>'
+                  + '<td class="num">' + fmt(it.ans) + " " + it.unit + '</td>'
+                  + '<td class="' + (it.ok ? "ok" : "no") + '">' + (it.ok ? "○" : "✗") + '</td></tr>';
+              }).join("")
+            + '</table>'
+            + '<p style="font-size:9.5pt;color:#555;margin:1.5mm 0 0">5문제 중 <b>' + quiz.score + '문제</b> 정답</p>'
+          : '<p class="blank" style="font-size:10.5pt">계산 연습 문제를 아직 채점하지 않았습니다.</p>')
+
+      + '<h2>5. 알게 된 것</h2>'
+      + QTEXT.map(function(q, i){
+          return '<p class="q">' + (i+1) + '. ' + esc(q) + '</p>'
+            + '<div class="ans">' + ansOrBlank($("a" + (i+1)).value) + '</div>';
+        }).join("")
+
+      + '<h2>6. 탐구 기록</h2>'
+      + '<ul class="chk">' + chk + '</ul>'
+
+      + '<div class="foot">이 기록은 학생이 웹앱에서 직접 조작한 결과를 그대로 옮긴 것입니다. '
+      + '계산은 마찰과 공기 저항을 무시한 이상적인 경우이며, 실제 롤러코스터에서는 마찰로 역학적 에너지가 줄어듭니다.'
+      + '<br>은평 롤러코스터 · 제작 · 은평중학교 상훈 선생님</div>';
+
+    $("report").innerHTML = html;
+  }
+
+  function makePDF(){
+    var miss = [];
+    ["s_class","s_no","s_name"].forEach(function(id){
+      var el = $(id), empty = !el.value.trim();
+      el.classList.toggle("miss", empty);
+      if(empty) miss.push(id === "s_class" ? "반" : id === "s_no" ? "번호" : "이름");
+    });
+    var noAns = ["a1","a2","a3"].filter(function(id){ return !$(id).value.trim(); }).length;
+
+    if(miss.length){
+      $("pdfwarn").innerHTML = "0번 칸에 " + miss.join(", ") + "을(를) 먼저 쓰세요. 이름이 없으면 누구 과제인지 알 수 없어요.";
+      var wc = $("whocard");
+      if(wc.scrollIntoView){ try{ wc.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){} }
+      return;
+    }
+    if(noAns > 0 && !$("makepdf").dataset.forced){
+      $("pdfwarn").innerHTML = "8번의 서술형 " + noAns + "문항이 비어 있습니다. 그래도 저장하려면 버튼을 한 번 더 누르세요.";
+      $("makepdf").dataset.forced = "1";
+      return;
+    }
+    $("pdfwarn").textContent = "";
+    delete $("makepdf").dataset.forced;
+    save();
+    buildReport();
+    // 저장되는 PDF 파일 이름이 학생 이름이 되도록 제목을 잠시 바꿈
+    var origTitle = document.title;
+    document.title = $("s_grade").value + "-" + $("s_class").value + "-" + $("s_no").value
+      + "_" + $("s_name").value.trim() + "_역학적에너지";
+    var restore = function(){ document.title = origTitle; };
+    window.addEventListener("afterprint", function once(){
+      restore(); window.removeEventListener("afterprint", once);
+    });
+    setTimeout(function(){ window.print(); setTimeout(restore, 3000); }, 60);
+  }
+
+  /* ── 렌더 ── */
+  function render(){
+    $("h0v").textContent = fmtH(state.h0) + " m";
+    $("Etot").textContent = fmt(E()) + " J";
+    $("halfv").textContent = fmtH(state.h0 / 2) + " m";
+    drawTrack(); drawCards(); drawDetail();
+    if(typeof noteHeights === "function"){ noteH0(); noteHeights(); }
+    if(liveEls && !anim) liveUpdate(state.pts[state.sel].h > state.h0 ? state.h0 : state.pts[state.sel].h, 0);
+  }
+
+  function setH0(v){
+    state.h0 = v;
+    $("h0").value = v;
+    stopRun(); hideResult(); render();
+  }
+
+  /* ── 이벤트 ── */
+  $("h0").addEventListener("input", function(){ setH0(+this.value); });
+  $("check").addEventListener("click", check);
+  $("run").addEventListener("click", function(){ anim ? stopRun() : startRun(); });
+  $("reset").addEventListener("click", function(){ stopRun(); });
+
+  /* ── 입력 저장 연결 ── */
+  ["s_grade","s_class","s_no","s_name","a1","a2","a3"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      if(this.classList) this.classList.remove("miss");
+      $("pdfwarn").textContent = "";
+      delete $("makepdf").dataset.forced;
+      save();
+    });
+  });
+  $("makepdf").addEventListener("click", makePDF);
+  $("grade").addEventListener("click", gradeQuiz);
+  $("newquiz").addEventListener("click", function(){
+    $("quizscore").textContent = "";
+    newQuiz();
+  });
+  window.addEventListener("beforeprint", function(){
+    if(!$("report").innerHTML) buildReport();
+  });
+
+  drawGrid();
+  buildCards();
+  liveInit();
+  load();
+  if(!loadedFromStore){
+    // 저장된 기록이 없으면 세 지점의 조건을 무작위로 배치한다
+    var CONDS = ["gt","eq","lt"];
+    state.pts.forEach(function(p){ p.cond = CONDS[Math.floor(Math.random()*3)]; });
+  }
+  drawQuest();
+  render();
+  if(quiz.items.length) drawQuiz(); else newQuiz();
+  save();
+})();
+</script>
+</body>
+</html>
